@@ -13,16 +13,10 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
     [HttpGet]
     public async Task<ActionResult<IEnumerable<InvoiceDto>>> GetAll()
     {
-        return await db.Invoices.Include(invoice => invoice.Customer).Select(invoice => new InvoiceDto
-        {
-            Id = invoice.Id,
-            CustomerId = invoice.Customer.Id,
-            AmountCents = invoice.AmountCents,
-            Description = invoice.Description,
-            DueDate = invoice.DueDate,
-            PublicId = invoice.PublicId,
-            Status = invoice.Status
-        }).ToListAsync();
+        return await db.Invoices
+        .Include(invoice => invoice.Customer)
+        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status))
+        .ToListAsync();
     }
 
     [HttpGet("{id}")]
@@ -31,15 +25,7 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
         return await db.Invoices
         .Include(invoice => invoice.Customer)
         .Where(invoice => string.Equals(id, invoice.Id))
-        .Select(invoice => new InvoiceDto
-        {
-            Id = invoice.Id,
-            CustomerId = invoice.Customer.Id,
-            AmountCents = invoice.AmountCents,
-            Description = invoice.Description,
-            DueDate = invoice.DueDate,
-            PublicId = invoice.PublicId
-        })
+        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status))
         .FirstOrDefaultAsync() is InvoiceDto invoice ? Ok(invoice) : NotFound();
     }
 

@@ -16,10 +16,16 @@ public class CustomersController(CustomerDb db) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult> Create(Customer customer)
+    public async Task<ActionResult> Create(CreateCustomerDto dto)
     {
         // explicitly set id
-        customer.Id = Guid.NewGuid().ToString();
+        var customer = new Customer
+        {
+            Id = Guid.NewGuid().ToString(),
+            Name = dto.Name,
+            Email = dto.Email,
+            CreatedAt = DateTime.Now
+        };
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
 

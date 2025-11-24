@@ -30,7 +30,7 @@ public class StatsController(CustomerDb customerDb, InvoiceDb invoiceDb) : Contr
         var count = await customerDb.Customers.CountAsync();
         return new StatsDto
         {
-            Title = "Number of customers",
+            Title = "Customers",
             Value = count
         };
     }
@@ -42,7 +42,7 @@ public class StatsController(CustomerDb customerDb, InvoiceDb invoiceDb) : Contr
         .SumAsync(invoice => invoice.AmountCents);
         return new StatsDto
         {
-            Title = string.Format("Total {0} invoice amount", status),
+            Title = status.ToString(),
             Value = amount,
             IsMonetaryValue = true
         };

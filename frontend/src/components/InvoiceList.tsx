@@ -30,6 +30,8 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { MdAddCircle } from "react-icons/md";
 import axios, { type AxiosResponse } from "axios";
+import classNames from "classnames";
+import useColorScheme from "@/useColorScheme";
 
 export interface Invoice {
   id: string;
@@ -56,36 +58,8 @@ const fetchInvoices = async () =>
 
 export default function InvoiceList() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const toastType = searchParams.get("toast");
-  const message = searchParams.get("message");
-  const didShowToast = useRef(false);
-
-  useEffect(() => {
-    if (didShowToast.current) return;
-    if (toastType && message) {
-      didShowToast.current = true;
-      switch (toastType) {
-        case "success":
-          toast.success(message);
-          break;
-        case "error":
-          toast.error(message);
-          break;
-        default:
-          toast(message);
-          break;
-      }
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete("toast");
-      newSearchParams.delete("message");
-
-      setSearchParams(newSearchParams, { replace: true });
-    }
-  }, [toastType, message]);
+  const [darkMode, _] = useColorScheme();
 
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["invoices"],
@@ -209,7 +183,10 @@ export default function InvoiceList() {
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
                 return (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    className={classNames({ "text-white": darkMode })}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(

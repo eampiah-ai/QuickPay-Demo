@@ -24,24 +24,6 @@ public class Invoice
     public string PublicId { get; set; }
 }
 
-public class CreateInvoiceDto
-{
-    public string CustomerId { get; set; }
-    public int AmountCents { get; set; }
-    public string? Description { get; set; }
-    public DateTime DueDate { get; set; }
-}
+public record CreateInvoiceDto(string CustomerId, int AmountCents, string? Description, DateTime DueDate);
 
-
-public class InvoiceDto
-{
-    public string Id { get; set; }
-    public string CustomerId { get; set; }
-    public int AmountCents { get; set; }
-    public string? Description { get; set; }
-    public DateTime DueDate { get; set; }
-    public string PublicId { get; set; }
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public Status Status { get; set; }
-
-}
+public record InvoiceDto(string Id, string CustomerId, int AmountCents, string? Description, DateTime DueDate, string PublicId, Status Status);

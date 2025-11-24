@@ -11,11 +11,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios, { type AxiosResponse } from "axios";
 import { format } from "date-fns";
 import { IoArrowBackCircle } from "react-icons/io5";
-
-const fetchCustomers = async () =>
-  await axios
-    .get<any, AxiosResponse<Customer[]>>("http://localhost:5250/api/customers")
-    .then((response) => response.data);
+import { fetchCustomers, type Customer } from "./Dashboard";
 
 const isNewId = (id?: string) => id === "new";
 
@@ -34,13 +30,6 @@ const createInvoice = async (invoice: Invoice) =>
 
 const updateInvoice = async (invoice: Invoice) =>
   await axios.put(`http://localhost:5250/api/invoices/${invoice.id}`, invoice);
-
-interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: Date;
-}
 
 export default function InvoicePage() {
   const methods = useForm<Invoice>();
