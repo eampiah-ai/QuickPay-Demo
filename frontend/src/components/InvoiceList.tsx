@@ -32,6 +32,7 @@ import { MdAddCircle } from "react-icons/md";
 import axios, { type AxiosResponse } from "axios";
 import classNames from "classnames";
 import useColorScheme from "@/useColorScheme";
+import type { LineItem } from "./LineItemComp";
 
 export interface Invoice {
   id: string;
@@ -42,6 +43,7 @@ export interface Invoice {
   status: string;
   dueDate: string;
   createdAt?: string;
+  lineItems: LineItem[];
 }
 
 export const decimalFormatter = new Intl.NumberFormat("en-us", {
@@ -69,6 +71,10 @@ export default function InvoiceList() {
   });
 
   const deleteInvoice = (invoiceId: string) => {
+    var deleteConfirmation = confirm(
+      "Are you sure you want to delete this invoice?"
+    );
+    if (!deleteConfirmation) return;
     const request = new Request(
       `http://localhost:5250/api/invoices/${invoiceId}`,
       {
@@ -93,6 +99,15 @@ export default function InvoiceList() {
       )
       .then((response) => response.data);
     window.location.href = url;
+  };
+
+  const sendInvoice = async (invoiceId: string) => {
+    const response = await axios
+      .post<any, AxiosResponse<string>>(
+        `http://localhost:5250/api/invoices/${invoiceId}/send`
+      )
+      .then((response) => response.data);
+    console.log(response);
   };
 
   const columns: ColumnDef<Invoice>[] = [
@@ -147,6 +162,12 @@ export default function InvoiceList() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => makePayment(invoice.publicId)}>
                 Make payment
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={invoice.status !== "Pending"}
+                onClick={() => sendInvoice(invoice.id)}
+              >
+                Send Invoice
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

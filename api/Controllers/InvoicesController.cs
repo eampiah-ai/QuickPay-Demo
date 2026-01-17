@@ -2,12 +2,14 @@ using api.Domain;
 using api.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Resend;
 
 namespace api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : ControllerBase
+public class InvoicesController(InvoiceDb db, CustomerDb customerDb, IOptions<ResendConfig> resendConfig) : ControllerBase
 {
 
     [HttpGet]
@@ -15,7 +17,8 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
     {
         return await db.Invoices
         .Include(invoice => invoice.Customer)
-        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status))
+        .Include(invoice => invoice.LineItems)
+        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status.ToString(), invoice.LineItems))
         .ToListAsync();
     }
 
@@ -24,8 +27,9 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
     {
         return await db.Invoices
         .Include(invoice => invoice.Customer)
+        .Include(invoice => invoice.LineItems)
         .Where(invoice => string.Equals(id, invoice.Id))
-        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status))
+        .Select(invoice => new InvoiceDto(invoice.Id, invoice.Customer.Id, invoice.AmountCents, invoice.Description, invoice.DueDate, invoice.PublicId, invoice.Status.ToString(), invoice.LineItems))
         .FirstOrDefaultAsync() is InvoiceDto invoice ? Ok(invoice) : NotFound();
     }
 
@@ -43,7 +47,6 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
         {
             Id = Guid.NewGuid().ToString(),
             Customer = customer,
-            AmountCents = dto.AmountCents,
             DueDate = dto.DueDate,
             Description = dto.Description!,
             PublicId = InvoiceIdGenerator.GeneratePublicId()
@@ -68,14 +71,15 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
             return NotFound("Customer not found");
         }
 
+        var validStatus = Enum.TryParse<Status>(dto.Status, out var updatedStatus);
         var updatedInvoice = new Invoice
         {
             Id = id,
             Customer = customer,
-            AmountCents = dto.AmountCents,
             DueDate = dto.DueDate,
             Description = dto.Description!,
-            PublicId = dto.PublicId
+            PublicId = dto.PublicId,
+            Status = updatedStatus
         };
 
         db.Invoices.Update(updatedInvoice);
@@ -93,5 +97,47 @@ public class InvoicesController(InvoiceDb db, CustomerDb customerDb) : Controlle
             await db.SaveChangesAsync();
         }
         return Ok();
+    }
+
+    [HttpPost("{id}/send")]
+    public async Task<ActionResult> SendInvoice(string id)
+    {
+        if (string.IsNullOrEmpty(resendConfig.Value.ApiKey))
+        {
+            return StatusCode(500, "Setup error; missing resend api key");
+        }
+
+        var invoice = await db.Invoices
+        .Where(invoice => string.Equals(id, invoice.Id))
+        .Include(invoice => invoice.Customer)
+        .FirstOrDefaultAsync();
+
+        if (invoice == null)
+        {
+            return NotFound("Invoice with the given ID does not exist");
+        }
+
+        if (invoice.Status != Status.Pending)
+        {
+            return BadRequest("Invoice must be in pending state");
+        }
+
+        // send email
+        IResend resend = ResendClient.Create(resendConfig.Value.ApiKey);
+
+        var resp = await resend.EmailSendAsync(new EmailMessage()
+        {
+            From = "QuickPay <onboarding@resend.dev>",
+            To = invoice.Customer.Email,
+            Subject = "hello world",
+            HtmlBody = "<p>it works!</p>",
+        });
+        Console.WriteLine("Email Id={0}", resp.Content);
+
+        invoice.Status = Status.Sent;
+        db.Invoices.Update(invoice);
+        await db.SaveChangesAsync();
+
+        return Ok(string.Format("Invoice sent successfully. \nEmail Id={0}", resp.Content));
     }
 }

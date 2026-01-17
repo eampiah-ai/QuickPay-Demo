@@ -1,9 +1,12 @@
 namespace api.Persistence;
 
 using api.Domain;
+using Bogus;
 
 public class Datagen(CustomerDb customerDb, InvoiceDb invoiceDb)
 {
+    readonly Faker faker = new();
+
     public void GenerateCustomers(int count = 5)
     {
         var customers = Enumerable.Range(0, count).Select((val, index) =>
@@ -35,11 +38,11 @@ public class Datagen(CustomerDb customerDb, InvoiceDb invoiceDb)
                 {
                     Id = Guid.NewGuid().ToString(),
                     Customer = customer,
-                    AmountCents = Random.Shared.Next(10000) * 100,
                     Status = (Status)Enum.GetValues(typeof(Status)).GetValue(Random.Shared.Next(Enum.GetValues(typeof(Status)).Length)),
                     Description = "test description",
                     PublicId = InvoiceIdGenerator.GeneratePublicId(),
-                    DueDate = Random.Shared.Next(10) % 3 == 0 ? DateTime.Now.AddDays(Random.Shared.Next(100)) : DateTime.Now.AddDays(-Random.Shared.Next(100))
+                    DueDate = Random.Shared.Next(10) % 3 == 0 ? DateTime.Now.AddDays(Random.Shared.Next(100)) : DateTime.Now.AddDays(-Random.Shared.Next(100)),
+                    LineItems = GetLineItems()
                 };
                 invoices.Add(invoice);
             }
@@ -47,5 +50,21 @@ public class Datagen(CustomerDb customerDb, InvoiceDb invoiceDb)
 
         invoiceDb.Invoices.AddRange(invoices);
         invoiceDb.SaveChanges();
+    }
+
+    private List<LineItem> GetLineItems(int count = 3)
+    {
+        var items = new List<LineItem>();
+        for (var i = 0; i < count; i++)
+        {
+            items.Add(new LineItem
+            {
+                Id = Guid.NewGuid().ToString(),
+                Title = faker.Name.JobArea(),
+                Description = faker.Lorem.Sentence(),
+                AmountCents = Random.Shared.Next(1000) * 100,
+            });
+        }
+        return items;
     }
 }

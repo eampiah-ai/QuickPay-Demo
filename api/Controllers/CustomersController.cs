@@ -15,6 +15,19 @@ public class CustomersController(CustomerDb db) : ControllerBase
         return await db.Customers.ToListAsync();
     }
 
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Customer>> Get(string id)
+    {
+        var customer = await db.Customers.FindAsync(id);
+        if (customer == null)
+        {
+            return NotFound();
+        }
+        return Ok(customer);
+    }
+
+
     [HttpPost]
     public async Task<ActionResult> Create(CreateCustomerDto dto)
     {
@@ -32,7 +45,7 @@ public class CustomersController(CustomerDb db) : ControllerBase
         return Created($"/customers/{customer.Id}", customer);
     }
 
-    [HttpPut("/{id}")]
+    [HttpPut("{id}")]
     public async Task<ActionResult> Update(string id, Customer updatedCustomer)
     {
         if (!string.Equals(id, updatedCustomer.Id, StringComparison.OrdinalIgnoreCase))
@@ -43,5 +56,18 @@ public class CustomersController(CustomerDb db) : ControllerBase
         db.Customers.Update(updatedCustomer);
         await db.SaveChangesAsync();
         return Accepted();
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        // TODO: decide if deletion is either cascaded or left with null
+        var entity = await db.Customers.FindAsync(id);
+        if (entity != null)
+        {
+            db.Customers.Remove(entity);
+            await db.SaveChangesAsync();
+        }
+        return Ok();
     }
 }

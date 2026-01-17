@@ -16,7 +16,6 @@ interface RHFSelectProps {
   name: string;
   placeholder?: string;
   disabled?: boolean;
-  value?: string;
   options: SelectOption[];
 }
 
@@ -25,7 +24,6 @@ export const RHFSelect = ({
   placeholder = "Select an option",
   options,
   disabled,
-  value,
 }: RHFSelectProps) => {
   const { control } = useFormContext();
 
@@ -37,7 +35,7 @@ export const RHFSelect = ({
         <Select
           onValueChange={field.onChange}
           onOpenChange={field.onBlur}
-          value={value || field.value || ""}
+          value={field.value || ""}
           disabled={disabled}
         >
           <SelectTrigger>

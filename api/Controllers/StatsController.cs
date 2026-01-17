@@ -37,9 +37,10 @@ public class StatsController(CustomerDb customerDb, InvoiceDb invoiceDb) : Contr
 
     private async Task<StatsDto> GetInvoiceTotals(Status status)
     {
-        var amount = await invoiceDb.Invoices
-        .Where(invoice => invoice.Status == status)
-        .SumAsync(invoice => invoice.AmountCents);
+        var invoices = await invoiceDb.Invoices
+        .Include(invoice => invoice.LineItems)
+        .Where(invoice => invoice.Status == status).ToListAsync();
+        var amount = invoices.Sum(i => i.AmountCents);
         return new StatsDto
         {
             Title = status.ToString(),

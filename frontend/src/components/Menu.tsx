@@ -19,9 +19,12 @@ export default function Menu() {
   return (
     <div className="p-5 flex flex-col">
       <div className="text-xs">Home</div>
-      {menuItems.map((item) => {
+      {menuItems.map((item, index) => {
         return (
-          <div className="flex flex-row gap-2 items-center">
+          <div
+            key={index}
+            className="flex flex-row gap-2 items-center cursor-pointer"
+          >
             <div></div>
             {item.icon}
             <div>{item.text}</div>
