@@ -38,9 +38,5 @@ public class AuthController(IOptions<JwtConfig> config) : ControllerBase
         return Ok(new { Token = tokenHandler.WriteToken(token) });
     }
 
-    public class LoginDto
-    {
-        public string Username { get; set; }
-        public string Password { get; set; }
-    }
+    public record LoginDto(string Username, string Password);
 }

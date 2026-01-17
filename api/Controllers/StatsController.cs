@@ -30,19 +30,20 @@ public class StatsController(CustomerDb customerDb, InvoiceDb invoiceDb) : Contr
         var count = await customerDb.Customers.CountAsync();
         return new StatsDto
         {
-            Title = "Number of customers",
+            Title = "Customers",
             Value = count
         };
     }
 
     private async Task<StatsDto> GetInvoiceTotals(Status status)
     {
-        var amount = await invoiceDb.Invoices
-        .Where(invoice => invoice.Status == status)
-        .SumAsync(invoice => invoice.AmountCents);
+        var invoices = await invoiceDb.Invoices
+        .Include(invoice => invoice.LineItems)
+        .Where(invoice => invoice.Status == status).ToListAsync();
+        var amount = invoices.Sum(i => i.AmountCents);
         return new StatsDto
         {
-            Title = string.Format("Total {0} invoice amount", status),
+            Title = status.ToString(),
             Value = amount,
             IsMonetaryValue = true
         };

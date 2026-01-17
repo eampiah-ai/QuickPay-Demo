@@ -39,6 +39,7 @@ builder.Services.AddDbContext<PaymentDb>(options =>
 // configure sections
 builder.Services.Configure<JwtConfig>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<StripeConfig>(builder.Configuration.GetSection("Stripe"));
+builder.Services.Configure<ResendConfig>(builder.Configuration.GetSection("Resend"));
 
 // add JWT authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

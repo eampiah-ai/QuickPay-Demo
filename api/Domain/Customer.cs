@@ -9,4 +9,6 @@ namespace api.Domain
         public string Email { get; set; }
         public DateTime CreatedAt { get; set; }
     }
+
+    public record CreateCustomerDto(string Name, string Email);
 }

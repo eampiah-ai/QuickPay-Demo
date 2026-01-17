@@ -30,6 +30,9 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { MdAddCircle } from "react-icons/md";
 import axios, { type AxiosResponse } from "axios";
+import classNames from "classnames";
+import useColorScheme from "@/useColorScheme";
+import type { LineItem } from "./LineItemComp";
 
 export interface Invoice {
   id: string;
@@ -40,6 +43,7 @@ export interface Invoice {
   status: string;
   dueDate: string;
   createdAt?: string;
+  lineItems: LineItem[];
 }
 
 export const decimalFormatter = new Intl.NumberFormat("en-us", {
@@ -56,36 +60,8 @@ const fetchInvoices = async () =>
 
 export default function InvoiceList() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const toastType = searchParams.get("toast");
-  const message = searchParams.get("message");
-  const didShowToast = useRef(false);
-
-  useEffect(() => {
-    if (didShowToast.current) return;
-    if (toastType && message) {
-      didShowToast.current = true;
-      switch (toastType) {
-        case "success":
-          toast.success(message);
-          break;
-        case "error":
-          toast.error(message);
-          break;
-        default:
-          toast(message);
-          break;
-      }
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete("toast");
-      newSearchParams.delete("message");
-
-      setSearchParams(newSearchParams, { replace: true });
-    }
-  }, [toastType, message]);
+  const [darkMode, _] = useColorScheme();
 
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["invoices"],
@@ -95,6 +71,10 @@ export default function InvoiceList() {
   });
 
   const deleteInvoice = (invoiceId: string) => {
+    var deleteConfirmation = confirm(
+      "Are you sure you want to delete this invoice?"
+    );
+    if (!deleteConfirmation) return;
     const request = new Request(
       `http://localhost:5250/api/invoices/${invoiceId}`,
       {
@@ -119,6 +99,15 @@ export default function InvoiceList() {
       )
       .then((response) => response.data);
     window.location.href = url;
+  };
+
+  const sendInvoice = async (invoiceId: string) => {
+    const response = await axios
+      .post<any, AxiosResponse<string>>(
+        `http://localhost:5250/api/invoices/${invoiceId}/send`
+      )
+      .then((response) => response.data);
+    console.log(response);
   };
 
   const columns: ColumnDef<Invoice>[] = [
@@ -174,6 +163,12 @@ export default function InvoiceList() {
               <DropdownMenuItem onClick={() => makePayment(invoice.publicId)}>
                 Make payment
               </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={invoice.status !== "Pending"}
+                onClick={() => sendInvoice(invoice.id)}
+              >
+                Send Invoice
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -209,7 +204,10 @@ export default function InvoiceList() {
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
                 return (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    className={classNames({ "text-white": darkMode })}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(
